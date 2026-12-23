@@ -314,8 +314,8 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h1>내 업무 허브</h1>
     <p class="sub">비밀번호를 입력하면 열려요</p>
     <form id="lockForm" autocomplete="off">
-      <input id="pwInput" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password"
-             autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="비밀번호" aria-label="비밀번호">
+      <input id="pwInput" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"
+             style="-webkit-text-security:disc" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="숫자 4자리" aria-label="비밀번호">
       <button id="unlockBtn" type="submit">열기</button>
     </form>
     <p id="lockError" class="error" role="alert" hidden></p>
@@ -866,6 +866,16 @@ button{font:inherit;color:inherit;cursor:pointer}
     else { lockError.hidden = true; }
     setTimeout(function () { pwInput.focus(); }, 30);
   }
+
+  // 숫자 4자리 입력 시 자동 열기
+  pwInput.addEventListener('input', function () {
+    var clean = pwInput.value.replace(/\D/g, '').slice(0, 4);
+    if (pwInput.value !== clean) pwInput.value = clean;
+    if (clean.length === 4 && !unlockBtn.disabled) {
+      if (lockForm.requestSubmit) lockForm.requestSubmit();
+      else lockForm.dispatchEvent(new Event('submit', { cancelable: true }));
+    }
+  });
 
   lockForm.addEventListener('submit', function (ev) {
     ev.preventDefault();
