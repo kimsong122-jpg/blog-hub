@@ -1,0 +1,5 @@
+# 평문 원고·비밀번호는 절대 커밋 금지 (로컬 전용)
+data-plain.json
+*.plain.json
+.password
+password.txt
