@@ -7,7 +7,7 @@
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f8fafc">
-<title>🔒 블로그 발행함</title>
+<title>🔒 내 업무 허브</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -72,14 +72,30 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lock-foot{margin:20px 0 0; font-size:12.5px; color:var(--muted); line-height:1.5}
 
 /* ---------- 상단 ---------- */
-.topbar{
+.head{
   position:sticky; top:0; z-index:30;
-  display:flex; align-items:center; justify-content:space-between; gap:10px;
-  padding:10px 16px; padding-top:calc(10px + env(safe-area-inset-top));
-  background:rgba(248,250,252,.92);
+  background:rgba(248,250,252,.94);
   -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
   border-bottom:1px solid var(--line);
 }
+.topbar{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:8px 16px 6px; padding-top:calc(8px + env(safe-area-inset-top));
+}
+.viewswitch{
+  display:grid; grid-template-columns:1fr 1fr; gap:8px;
+  padding:2px 14px 10px;
+}
+.vtab{
+  min-height:52px; padding:0 10px; border-radius:14px;
+  border:2px solid var(--line2); background:#fff; color:var(--ink2);
+  font-size:17px; font-weight:800; letter-spacing:-.02em;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  white-space:nowrap; user-select:none;
+}
+.vtab:active{transform:scale(.985)}
+.vtab[aria-selected="true"]{background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 6px 16px rgba(37,99,235,.22)}
+@media (max-width:360px){ .vtab{font-size:15.5px; padding:0 6px} }
 .brand{font-size:18px; font-weight:800; letter-spacing:-.02em; white-space:nowrap}
 .btn{
   min-height:46px; padding:0 16px;
@@ -122,7 +138,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* ---------- 필터 탭 ---------- */
 .tabs{
-  position:sticky; top:calc(56px + env(safe-area-inset-top)); z-index:20;
+  position:sticky; top:var(--headh, 122px); z-index:20;
   display:flex; gap:6px; overflow-x:auto; scrollbar-width:none;
   padding:8px 0 10px; margin:0 -2px;
   background:linear-gradient(180deg, rgba(241,245,249,.96) 75%, rgba(241,245,249,0));
@@ -209,6 +225,52 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 .foot-note{margin:18px 4px 0; font-size:12.5px; color:var(--muted); text-align:center; line-height:1.6}
 
+/* ---------- 링크 허브 ---------- */
+.hub-intro{margin:2px 2px 14px; font-size:13.5px; color:var(--muted); line-height:1.55}
+.hub-intro b{color:var(--ink2); font-weight:700}
+.hub-group{margin:0 0 20px}
+.hub-group-head{
+  display:flex; align-items:center; gap:7px; margin:0 2px 8px;
+  font-size:17px; font-weight:800; letter-spacing:-.02em;
+}
+.hub-group-head .g-emoji{font-size:18px; line-height:1}
+.hub-group-head .g-count{
+  margin-left:auto; padding:2px 8px; border-radius:999px;
+  background:#e2e8f0; color:var(--muted); font-size:12.5px; font-weight:800;
+}
+.hub-list{display:flex; flex-direction:column; gap:8px}
+.link-row{display:flex; align-items:stretch; gap:8px}
+.link-main{
+  flex:1 1 auto; min-width:0; min-height:56px; padding:11px 12px;
+  display:flex; align-items:center; gap:10px;
+  background:var(--card); border:1.5px solid var(--line); border-radius:14px;
+  color:var(--ink); text-decoration:none;
+  box-shadow:0 2px 8px rgba(15,23,42,.04);
+  -webkit-tap-highlight-color:transparent;
+}
+.link-main:active{transform:scale(.985); background:#f8fafc}
+.link-body{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px}
+.link-title{
+  font-size:16.5px; font-weight:800; letter-spacing:-.015em; line-height:1.32;
+  word-break:keep-all; overflow-wrap:anywhere;
+}
+.link-host{font-size:12.5px; font-weight:600; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.link-arrow{flex:0 0 auto; font-size:17px; font-weight:800; color:var(--muted)}
+.copy-btn{
+  flex:0 0 auto; width:62px; min-height:56px; border-radius:14px;
+  border:1.5px solid var(--line2); background:#fff; color:var(--ink2);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  font-size:13px; font-weight:800; user-select:none;
+}
+.copy-btn:active{transform:scale(.97); background:var(--blue-soft); border-color:var(--blue); color:var(--blue-d)}
+.copy-btn .copy-ico{font-size:15px; line-height:1.1}
+.copy-btn.copied{background:var(--green-soft); border-color:var(--green-line); color:var(--green)}
+.hub-group[data-accent="blue"] .link-main{border-left:4px solid #60a5fa}
+.hub-group[data-accent="green"] .link-main{border-left:4px solid #34d399}
+.hub-group[data-accent="purple"] .link-main{border-left:4px solid #a78bfa}
+.hub-group[data-accent="orange"] .link-main{border-left:4px solid #fb923c}
+.hub-group[data-accent="teal"] .link-main{border-left:4px solid #2dd4bf}
+
 /* ---------- 토스트 ---------- */
 .toast{
   position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); z-index:60;
@@ -232,7 +294,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <main id="lockScreen" class="lock">
   <div class="lock-card">
     <div class="lock-emoji" aria-hidden="true">🔒</div>
-    <h1>블로그 발행함</h1>
+    <h1>내 업무 허브</h1>
     <p class="sub">비밀번호를 입력하면 열려요</p>
     <form id="lockForm" autocomplete="off">
       <input id="pwInput" type="password" inputmode="text" autocomplete="current-password"
@@ -240,22 +302,36 @@ button{font:inherit;color:inherit;cursor:pointer}
       <button id="unlockBtn" type="submit">열기</button>
     </form>
     <p id="lockError" class="error" role="alert" hidden></p>
-    <p class="lock-foot">미발행 원고는 암호화되어 저장돼요.<br>검색엔진에는 검색되지 않아요.</p>
+    <p class="lock-foot">링크와 발행 원고는 암호화되어 저장돼요.<br>검색엔진에는 검색되지 않아요.</p>
   </div>
 </main>
 
-<!-- 발행함 화면 -->
+<!-- 허브 화면 -->
 <div id="app" hidden>
-  <header class="topbar">
-    <div class="brand">🔒 블로그 발행함</div>
-    <button id="lockBtn" class="btn ghost" type="button" aria-label="잠금">잠금</button>
-  </header>
+  <div id="head" class="head">
+    <header class="topbar">
+      <div class="brand">🔒 내 업무 허브</div>
+      <button id="lockBtn" class="btn ghost" type="button" aria-label="잠금">잠금</button>
+    </header>
+    <nav id="viewSwitch" class="viewswitch" role="tablist" aria-label="화면 전환">
+      <button id="vtabHub" class="vtab" type="button" role="tab" aria-selected="true" aria-controls="hubView" data-view="hub">🔗 내 링크 허브</button>
+      <button id="vtabBlog" class="vtab" type="button" role="tab" aria-selected="false" aria-controls="blogView" data-view="blog">📝 블로그 발행함</button>
+    </nav>
+  </div>
 
   <div class="wrap">
-    <section id="stockBar" class="stock" aria-label="재고 상태"></section>
-    <nav id="tabs" class="tabs" role="tablist" aria-label="필터"></nav>
-    <section id="list" class="list"></section>
-    <p class="foot-note">발행 완료 표시는 이 기기에만 저장돼요 · 원고를 고치려면 피클에게 요청하세요</p>
+    <div id="hubView" role="tabpanel" aria-labelledby="vtabHub">
+      <p class="hub-intro">카드를 누르면 새 탭에서 열려요 · <b>[복사]</b>는 링크 주소만 복사해요</p>
+      <div id="hubGroups"></div>
+      <p class="foot-note">링크 추가·변경은 피클에게 요청하세요</p>
+    </div>
+
+    <div id="blogView" role="tabpanel" aria-labelledby="vtabBlog" hidden>
+      <section id="stockBar" class="stock" aria-label="재고 상태"></section>
+      <nav id="tabs" class="tabs" role="tablist" aria-label="필터"></nav>
+      <section id="list" class="list"></section>
+      <p class="foot-note">발행 완료 표시는 이 기기에만 저장돼요 · 원고를 고치려면 피클에게 요청하세요</p>
+    </div>
   </div>
 </div>
 
@@ -276,13 +352,16 @@ button{font:inherit;color:inherit;cursor:pointer}
     { key: 'done', label: '발행 완료' }
   ];
 
-  var state = { data: null, filter: 'all', published: {}, open: {} };
+  var state = { data: null, filter: 'all', published: {}, open: {}, view: 'hub' };
 
   var $ = function (id) { return document.getElementById(id); };
   var lockScreen = $('lockScreen'), app = $('app'), lockForm = $('lockForm'),
       pwInput = $('pwInput'), unlockBtn = $('unlockBtn'), lockError = $('lockError'),
       lockBtn = $('lockBtn'), stockBar = $('stockBar'), tabsEl = $('tabs'),
-      listEl = $('list'), toastEl = $('toast');
+      listEl = $('list'), toastEl = $('toast'),
+      headEl = $('head'), viewSwitch = $('viewSwitch'),
+      hubViewEl = $('hubView'), hubGroupsEl = $('hubGroups'), blogViewEl = $('blogView'),
+      vtabHub = $('vtabHub'), vtabBlog = $('vtabBlog');
 
   // ---------- 유틸 ----------
   function esc(s) {
@@ -519,10 +598,74 @@ button{font:inherit;color:inherit;cursor:pointer}
     listEl.innerHTML = items.map(cardHtml).join('');
   }
 
+  // ---------- 링크 허브 ----------
+  function renderHub() {
+    var groups = (state.data && state.data.hubGroups) || [];
+    if (!groups.length) {
+      hubGroupsEl.innerHTML = '<div class="empty">등록된 링크가 없어요</div>';
+      return;
+    }
+    hubGroupsEl.innerHTML = groups.map(function (g, gi) {
+      var links = g.links || [];
+      var rows = links.map(function (ln, li) {
+        var url = ln.url || '';
+        var host = '';
+        try { host = new URL(url).host; } catch (e) { host = ''; }
+        var ref = gi + '-' + li;
+        return '<div class="link-row">' +
+          '<a class="link-main" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" data-link="' + ref + '">' +
+            '<span class="link-body">' +
+              '<span class="link-title">' + esc(ln.title || url) + '</span>' +
+              (host ? '<span class="link-host">' + esc(host) + '</span>' : '') +
+            '</span>' +
+            '<span class="link-arrow" aria-hidden="true">↗</span>' +
+          '</a>' +
+          '<button class="copy-btn" type="button" data-act="copy-link" data-link="' + ref + '" aria-label="' + esc((ln.title || '링크') + ' 주소 복사') + '">' +
+            '<span class="copy-ico" aria-hidden="true">📋</span><span class="copy-lbl">복사</span>' +
+          '</button>' +
+        '</div>';
+      }).join('');
+      return '<section class="hub-group" data-accent="' + esc(g.accent || 'blue') + '" aria-label="' + esc(g.title || '') + '">' +
+        '<h2 class="hub-group-head"><span class="g-emoji" aria-hidden="true">' + esc(g.emoji || '•') + '</span>' +
+          '<span class="g-title">' + esc(g.title || '') + '</span>' +
+          '<span class="g-count">' + links.length + '</span></h2>' +
+        '<div class="hub-list">' + rows + '</div>' +
+      '</section>';
+    }).join('');
+  }
+
+  function findHubLink(ref) {
+    var groups = (state.data && state.data.hubGroups) || [];
+    var parts = String(ref || '').split('-');
+    var g = groups[Number(parts[0])];
+    if (!g) return null;
+    var ln = (g.links || [])[Number(parts[1])];
+    return ln || null;
+  }
+
+  function measureHead() {
+    if (headEl && headEl.offsetHeight) {
+      document.documentElement.style.setProperty('--headh', headEl.offsetHeight + 'px');
+    }
+  }
+
+  function applyView() {
+    var isHub = state.view !== 'blog';
+    hubViewEl.hidden = !isHub;
+    blogViewEl.hidden = isHub;
+    vtabHub.setAttribute('aria-selected', isHub ? 'true' : 'false');
+    vtabBlog.setAttribute('aria-selected', isHub ? 'false' : 'true');
+    measureHead();
+  }
+
   function render() {
-    renderStock();
-    renderTabs();
-    renderList();
+    if (state.view === 'blog') {
+      renderStock();
+      renderTabs();
+      renderList();
+    } else {
+      renderHub();
+    }
   }
 
   // ---------- 카드 동작 ----------
@@ -589,10 +732,43 @@ button{font:inherit;color:inherit;cursor:pointer}
     render();
   });
 
+  viewSwitch.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-view]');
+    if (!el) return;
+    var v = el.getAttribute('data-view');
+    if (state.view === v) return;
+    state.view = v;
+    applyView();
+    render();
+    window.scrollTo(0, 0);
+  });
+
+  hubGroupsEl.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act="copy-link"]');
+    if (!el) return;
+    var ln = findHubLink(el.getAttribute('data-link'));
+    if (!ln) return;
+    copyText(ln.url || '').then(function () {
+      el.classList.add('copied');
+      var lbl = el.querySelector('.copy-lbl');
+      if (lbl) lbl.textContent = '복사됨';
+      setTimeout(function () {
+        el.classList.remove('copied');
+        if (lbl) lbl.textContent = '복사';
+      }, 1500);
+      toast('링크 주소 복사됨!');
+    }).catch(function () { toast('복사에 실패했어요. 길게 눌러 주소를 복사해 주세요'); });
+  });
+
+  window.addEventListener('resize', measureHead);
+  window.addEventListener('orientationchange', measureHead);
+  if (window.ResizeObserver) { new ResizeObserver(measureHead).observe(headEl); }
+
   // ---------- 잠금 / 해제 ----------
   function showLock(message) {
-    state.data = null; state.open = {}; state.filter = 'all';
+    state.data = null; state.open = {}; state.filter = 'all'; state.view = 'hub';
     listEl.innerHTML = ''; stockBar.innerHTML = ''; tabsEl.innerHTML = '';
+    hubGroupsEl.innerHTML = '';
     app.hidden = true; lockScreen.hidden = false;
     pwInput.value = '';
     if (message) { lockError.textContent = message; lockError.hidden = false; }
@@ -610,12 +786,15 @@ button{font:inherit;color:inherit;cursor:pointer}
     decryptData(pw).then(function (data) {
       state.data = data;
       state.published = loadPublished();
+      state.view = 'hub';
       lockScreen.hidden = true;
       app.hidden = false;
       unlockBtn.disabled = false;
       unlockBtn.textContent = '열기';
       pwInput.value = '';
+      applyView();
       render();
+      window.scrollTo(0, 0);
     }).catch(function (err) {
       unlockBtn.disabled = false;
       unlockBtn.textContent = '열기';
