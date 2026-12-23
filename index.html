@@ -112,6 +112,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn.done-btn{border-color:var(--green-line); background:var(--green-soft); color:var(--green)}
 .btn.done-btn:active{background:#dcfce7}
 .btn.undo{border-color:var(--line2); background:#fff; color:var(--muted)}
+.btn.del-btn{flex:0 0 auto; border-color:#fecaca; background:#fff; color:#b91c1c; padding:0 14px}
+.btn.del-btn:active{background:var(--red-soft)}
+.del-confirm{
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  margin-top:10px; padding:10px 12px; border-radius:12px;
+  background:var(--red-soft); border:1.5px solid #fecaca;
+}
+.del-confirm-txt{flex:1 1 100%; margin:0; font-size:13.5px; font-weight:800; color:#991b1b; line-height:1.45}
+.del-confirm .btn{flex:1 1 0; min-height:48px}
+.btn.del-real{background:var(--red); border-color:var(--red); color:#fff; font-weight:800}
+.btn.del-real:active{background:#991b1b}
+.del-foot{margin:14px 0 0; text-align:center; font-size:12.5px; color:var(--muted)}
+.del-foot .link-btn{
+  background:none; border:none; padding:8px 6px; min-height:40px;
+  font-size:12.5px; font-weight:800; color:var(--blue);
+  text-decoration:underline; text-underline-offset:2px;
+}
 
 .wrap{max-width:760px; margin:0 auto; padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
 
@@ -330,6 +347,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <section id="stockBar" class="stock" aria-label="재고 상태"></section>
       <nav id="tabs" class="tabs" role="tablist" aria-label="필터"></nav>
       <section id="list" class="list"></section>
+      <div id="delFoot" class="del-foot" hidden></div>
       <p class="foot-note">발행 완료 표시는 이 기기에만 저장돼요 · 원고를 고치려면 피클에게 요청하세요</p>
     </div>
   </div>
@@ -343,6 +361,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
   var DATA_URL = 'data.enc.json';
   var LS_KEY = 'bloghub.published.v1';   // { "<id>": "<ISO timestamp>" }
+  var LS_DELETED_KEY = 'bloghub.deleted.v1';   // { "<id>": "<ISO timestamp>" } — 사용자가 삭제한 글
   var SERIES_LABEL = { review: '① 견적리뷰', subscription: '② 구독분석', movein: '③ 입주·이사', product: '④ 제품리뷰' };
   var PRIO_LABEL = { 1: '1순위', 2: '2순위', 3: '3순위' };
   var TABS = [
@@ -352,13 +371,13 @@ button{font:inherit;color:inherit;cursor:pointer}
     { key: 'done', label: '발행 완료' }
   ];
 
-  var state = { data: null, filter: 'all', published: {}, open: {}, view: 'hub' };
+  var state = { data: null, filter: 'all', published: {}, deleted: {}, open: {}, view: 'hub', confirmDelete: null };
 
   var $ = function (id) { return document.getElementById(id); };
   var lockScreen = $('lockScreen'), app = $('app'), lockForm = $('lockForm'),
       pwInput = $('pwInput'), unlockBtn = $('unlockBtn'), lockError = $('lockError'),
       lockBtn = $('lockBtn'), stockBar = $('stockBar'), tabsEl = $('tabs'),
-      listEl = $('list'), toastEl = $('toast'),
+      listEl = $('list'), toastEl = $('toast'), delFootEl = $('delFoot'),
       headEl = $('head'), viewSwitch = $('viewSwitch'),
       hubViewEl = $('hubView'), hubGroupsEl = $('hubGroups'), blogViewEl = $('blogView'),
       vtabHub = $('vtabHub'), vtabBlog = $('vtabBlog');
@@ -415,6 +434,21 @@ button{font:inherit;color:inherit;cursor:pointer}
   function savePublished() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(state.published)); } catch (e) {}
   }
+  function loadDeleted() {
+    try {
+      var raw = localStorage.getItem(LS_DELETED_KEY);
+      var v = raw ? JSON.parse(raw) : {};
+      return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+    } catch (e) { return {}; }
+  }
+  function saveDeleted() {
+    try { localStorage.setItem(LS_DELETED_KEY, JSON.stringify(state.deleted)); } catch (e) {}
+  }
+  function isDeleted(it) { return Object.prototype.hasOwnProperty.call(state.deleted, String(it.id)); }
+  function deletedCount() {
+    var items = (state.data && state.data.items) || [];
+    return items.filter(isDeleted).length;
+  }
 
   // ---------- 복호화 (WebCrypto: PBKDF2-SHA256 + AES-256-GCM) ----------
   function decryptData(password) {
@@ -457,6 +491,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     var items = state.data.items || [];
     var plan = 0, ready = 0, done = 0;
     items.forEach(function (it) {
+      if (isDeleted(it)) return;
       if (isPublished(it)) { done++; return; }
       if (it.status === 'ready') ready++;
       else if (it.status === 'plan') plan++;
@@ -465,7 +500,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     return { plan: plan, ready: ready, done: done, total: items.length, planLimit: lim.plan || 10, readyLimit: lim.ready || 10 };
   }
   function visibleItems() {
-    var items = (state.data.items || []).slice();
+    var items = (state.data.items || []).filter(function (it) { return !isDeleted(it); });
     var f = state.filter;
     var out;
     if (f === 'ready') out = items.filter(function (it) { return it.status === 'ready' && !isPublished(it); }).sort(sortItems);
@@ -524,9 +559,18 @@ button{font:inherit;color:inherit;cursor:pointer}
     return '<div class="kw-row">' + html + '</div>';
   }
 
+  function delConfirmHtml(id) {
+    return '<div class="del-confirm" role="group" aria-label="삭제 확인">' +
+      '<p class="del-confirm-txt">이 글을 목록에서 삭제할까요? (하단 [전체 복원]으로 되살릴 수 있어요)</p>' +
+      '<button class="btn del-real" type="button" data-act="delete-confirm" data-id="' + id + '">진짜 삭제</button>' +
+      '<button class="btn" type="button" data-act="delete-cancel" data-id="' + id + '">취소</button>' +
+    '</div>';
+  }
+
   function cardHtml(it) {
     var pub = isPublished(it);
     var id = it.id;
+    var confirming = state.confirmDelete === String(id);
     var top =
       '<div class="card-top">' +
         '<span class="num">#' + esc(id) + '</span>' +
@@ -562,7 +606,9 @@ button{font:inherit;color:inherit;cursor:pointer}
           (pub
             ? '<button class="btn undo" type="button" data-act="unpublish" data-id="' + id + '">↩ 발행 완료 취소</button>'
             : '<button class="btn done-btn" type="button" data-act="publish" data-id="' + id + '">✓ 발행 완료</button>') +
+          (confirming ? '' : '<button class="btn del-btn" type="button" data-act="ask-delete" data-id="' + id + '">🗑 삭제</button>') +
         '</div>';
+      var delUi = confirming ? delConfirmHtml(id) : '';
       var preview = '';
       if (open) {
         var todoHtml = (it.todo && it.todo.length)
@@ -575,16 +621,19 @@ button{font:inherit;color:inherit;cursor:pointer}
           '<pre class="preview-body">' + esc(it.body || '') + '</pre></div>';
       }
       return '<article class="card status-ready' + (pub ? ' is-published' : '') + '" data-card="' + id + '">' +
-        head + checkHtml + btns + preview + '</article>';
+        head + checkHtml + btns + delUi + preview + '</article>';
     }
 
     // 기획/대기 카드
     var req = it.request || (id + '번글 기획하자');
+    var planDelUi = confirming ? delConfirmHtml(id) : '';
     return '<article class="card status-plan' + (pub ? ' is-published' : '') + '" data-card="' + id + '">' +
       head +
       '<div class="btn-row">' +
-        '<button class="btn primary wide" type="button" data-act="copy-request" data-id="' + id + '">요청 복사</button>' +
+        '<button class="btn primary" type="button" data-act="copy-request" data-id="' + id + '">요청 복사</button>' +
+        (confirming ? '' : '<button class="btn del-btn" type="button" data-act="ask-delete" data-id="' + id + '">🗑 삭제</button>') +
       '</div>' +
+      planDelUi +
       '<p class="btn-hint">복사되는 문장: <code>' + esc(req) + '</code> → 피클 채팅에 붙여넣기</p>' +
       '</article>';
   }
@@ -596,6 +645,14 @@ button{font:inherit;color:inherit;cursor:pointer}
       return;
     }
     listEl.innerHTML = items.map(cardHtml).join('');
+  }
+
+  function renderDeletedNote() {
+    var n = deletedCount();
+    if (!n) { delFootEl.hidden = true; delFootEl.innerHTML = ''; return; }
+    delFootEl.hidden = false;
+    delFootEl.innerHTML = '삭제됨 ' + n + '건 · ' +
+      '<button type="button" class="link-btn" data-act="restore-all">전체 복원</button>';
   }
 
   // ---------- 링크 허브 ----------
@@ -663,6 +720,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       renderStock();
       renderTabs();
       renderList();
+      renderDeletedNote();
     } else {
       renderHub();
     }
@@ -680,6 +738,26 @@ button{font:inherit;color:inherit;cursor:pointer}
     var id = el.getAttribute('data-id');
     var it = findItem(id);
     if (!it) return;
+
+    if (act === 'ask-delete') {
+      state.confirmDelete = String(id);
+      renderList();
+      return;
+    }
+    if (act === 'delete-cancel') {
+      state.confirmDelete = null;
+      renderList();
+      return;
+    }
+    if (act === 'delete-confirm') {
+      state.deleted[String(id)] = new Date().toISOString();
+      saveDeleted();
+      state.confirmDelete = null;
+      delete state.open[id];
+      render();
+      toast('삭제됨 · 하단 [전체 복원]으로 되살릴 수 있어요');
+      return;
+    }
 
     if (act === 'copy-request') {
       var req = it.request || (id + '번글 기획하자');
@@ -738,6 +816,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     var v = el.getAttribute('data-view');
     if (state.view === v) return;
     state.view = v;
+    state.confirmDelete = null;
     applyView();
     render();
     window.scrollTo(0, 0);
@@ -760,6 +839,16 @@ button{font:inherit;color:inherit;cursor:pointer}
     }).catch(function () { toast('복사에 실패했어요. 길게 눌러 주소를 복사해 주세요'); });
   });
 
+  delFootEl.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act="restore-all"]');
+    if (!el) return;
+    state.deleted = {};
+    saveDeleted();
+    state.confirmDelete = null;
+    render();
+    toast('숨긴 글을 모두 되살렸어요');
+  });
+
   window.addEventListener('resize', measureHead);
   window.addEventListener('orientationchange', measureHead);
   if (window.ResizeObserver) { new ResizeObserver(measureHead).observe(headEl); }
@@ -767,8 +856,10 @@ button{font:inherit;color:inherit;cursor:pointer}
   // ---------- 잠금 / 해제 ----------
   function showLock(message) {
     state.data = null; state.open = {}; state.filter = 'all'; state.view = 'hub';
+    state.deleted = {}; state.confirmDelete = null;
     listEl.innerHTML = ''; stockBar.innerHTML = ''; tabsEl.innerHTML = '';
     hubGroupsEl.innerHTML = '';
+    delFootEl.hidden = true; delFootEl.innerHTML = '';
     app.hidden = true; lockScreen.hidden = false;
     pwInput.value = '';
     if (message) { lockError.textContent = message; lockError.hidden = false; }
@@ -786,6 +877,8 @@ button{font:inherit;color:inherit;cursor:pointer}
     decryptData(pw).then(function (data) {
       state.data = data;
       state.published = loadPublished();
+      state.deleted = loadDeleted();
+      state.confirmDelete = null;
       state.view = 'hub';
       lockScreen.hidden = true;
       app.hidden = false;
