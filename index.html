@@ -497,7 +497,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       else if (it.status === 'plan') plan++;
     });
     var lim = state.data.limits || {};
-    return { plan: plan, ready: ready, done: done, total: items.length, planLimit: lim.plan || 10, readyLimit: lim.ready || 10 };
+    return { plan: plan, ready: ready, done: done, total: plan + ready + done, planLimit: lim.plan || 10, readyLimit: lim.ready || 10 };
   }
   function visibleItems() {
     var items = (state.data.items || []).filter(function (it) { return !isDeleted(it); });
