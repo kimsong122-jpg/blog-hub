@@ -314,7 +314,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h1>내 업무 허브</h1>
     <p class="sub">비밀번호를 입력하면 열려요</p>
     <form id="lockForm" autocomplete="off">
-      <input id="pwInput" type="password" inputmode="text" autocomplete="current-password"
+      <input id="pwInput" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password"
              autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="비밀번호" aria-label="비밀번호">
       <button id="unlockBtn" type="submit">열기</button>
     </form>
