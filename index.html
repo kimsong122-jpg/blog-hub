@@ -274,6 +274,18 @@ button{font:inherit;color:inherit;cursor:pointer}
   font-family:inherit; font-size:15px; line-height:1.8; color:var(--ink);
 }
 .preview-cands{margin:0; padding:0 0 0 20px; font-size:14px; color:var(--ink2); line-height:1.65}
+.preview-pre{
+  margin:0; padding:12px 14px; border-radius:12px; background:#fff;
+  border:1px solid var(--line); white-space:pre-wrap; word-break:break-word;
+  font-family:inherit; font-size:14px; line-height:1.7; color:var(--ink2);
+}
+.preview-tags{display:flex; flex-wrap:wrap; gap:6px}
+.preview-tag{
+  display:inline-flex; align-items:center; padding:4px 9px; border-radius:8px;
+  background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3;
+  font-size:13px; font-weight:600; line-height:1.3;
+}
+.preview-block h3 .cnt{font-weight:800; color:var(--ink2)}
 
 .empty{
   text-align:center; color:var(--muted); font-size:15px;
@@ -338,6 +350,36 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 .toast.show{opacity:1; transform:translate(-50%, 0)}
 
+/* ---------- 발행 완료 확인 모달 ---------- */
+.modal{
+  position:fixed; inset:0; z-index:70;
+  display:flex; align-items:center; justify-content:center;
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+}
+.modal-scrim{
+  position:absolute; inset:0; background:rgba(15,23,42,.48);
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+}
+.modal-card{
+  position:relative; width:100%; max-width:340px;
+  background:#fff; border-radius:22px; padding:24px 18px 18px;
+  text-align:center; box-shadow:0 24px 60px rgba(15,23,42,.3);
+  animation:modalIn .16s ease-out;
+}
+@keyframes modalIn{from{opacity:0; transform:translateY(10px) scale(.98)} to{opacity:1; transform:none}}
+@media (prefers-reduced-motion:reduce){.modal-card{animation:none}}
+.modal-icon{
+  width:54px; height:54px; margin:0 auto 12px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--green-soft); border:1px solid var(--green-line);
+  color:var(--green); font-size:27px; font-weight:800; line-height:1;
+}
+.modal-title{margin:0 0 6px; font-size:19.5px; font-weight:800; letter-spacing:-.02em}
+.modal-desc{margin:0 0 20px; font-size:14.5px; color:var(--ink2); line-height:1.55; word-break:keep-all}
+.modal-actions{display:flex; gap:10px}
+.modal-actions .btn{flex:1 1 0; min-height:50px; border-radius:13px; font-size:16.5px; font-weight:800}
+body.modal-open{overflow:hidden}
+
 @media (min-width:640px){
   .wrap{padding:18px 18px 48px}
   .title{font-size:21px}
@@ -392,6 +434,20 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
 </div>
 
+<!-- 발행 완료 확인 모달 -->
+<div id="confirmModal" class="modal" hidden>
+  <div class="modal-scrim" data-modal-close="1"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+    <div class="modal-icon" aria-hidden="true">✓</div>
+    <h2 id="confirmTitle" class="modal-title">발행 완료 하시겠습니까?</h2>
+    <p id="confirmDesc" class="modal-desc">확인하면 '발행 완료' 탭으로 이동하고, 현재 목록에서 사라져요.</p>
+    <div class="modal-actions">
+      <button id="confirmCancel" class="btn" type="button">취소</button>
+      <button id="confirmOk" class="btn primary" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -410,7 +466,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     { key: 'done', label: '발행 완료' }
   ];
 
-  var state = { data: null, filter: 'all', published: {}, deleted: {}, open: {}, acc: {}, view: 'hub', confirmDelete: null };
+  var state = { data: null, filter: 'all', published: {}, deleted: {}, open: {}, acc: {}, view: 'hub', confirmDelete: null, confirmPublish: null };
 
   var $ = function (id) { return document.getElementById(id); };
   var lockScreen = $('lockScreen'), app = $('app'), lockForm = $('lockForm'),
@@ -419,7 +475,8 @@ button{font:inherit;color:inherit;cursor:pointer}
       listEl = $('list'), toastEl = $('toast'), delFootEl = $('delFoot'),
       headEl = $('head'), viewSwitch = $('viewSwitch'),
       hubViewEl = $('hubView'), hubGroupsEl = $('hubGroups'), blogViewEl = $('blogView'),
-      vtabHub = $('vtabHub'), vtabBlog = $('vtabBlog');
+      vtabHub = $('vtabHub'), vtabBlog = $('vtabBlog'),
+      confirmModal = $('confirmModal'), confirmOk = $('confirmOk'), confirmCancel = $('confirmCancel');
 
   // ---------- 유틸 ----------
   function esc(s) {
@@ -536,7 +593,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       else if (it.status === 'plan') plan++;
     });
     var lim = state.data.limits || {};
-    return { plan: plan, ready: ready, done: done, total: plan + ready + done, planLimit: lim.plan || 10, readyLimit: lim.ready || 10 };
+    return { plan: plan, ready: ready, done: done, total: plan + ready, planLimit: lim.plan || 20, readyLimit: lim.ready || 10 };
   }
   function visibleItems() {
     var items = (state.data.items || []).filter(function (it) { return !isDeleted(it); });
@@ -548,11 +605,8 @@ button{font:inherit;color:inherit;cursor:pointer}
       return String(state.published[String(b.id)]).localeCompare(String(state.published[String(a.id)]));
     });
     else {
-      var live = items.filter(function (it) { return !isPublished(it); }).sort(sortItems);
-      var doneL = items.filter(isPublished).sort(function (a, b) {
-        return String(state.published[String(b.id)]).localeCompare(String(state.published[String(a.id)]));
-      });
-      out = live.concat(doneL);
+      // 전체 탭 = 완성(발행 대기) + 기획/대기 (발행 완료 글은 '발행 완료' 탭에서만 보인다)
+      out = items.filter(function (it) { return !isPublished(it); }).sort(sortItems);
     }
     return out;
   }
@@ -645,6 +699,49 @@ button{font:inherit;color:inherit;cursor:pointer}
     '</div>';
   }
 
+  // 미리보기 '남은 체크' 목록: todo + checks(발행 전 확인 필요) + thumbNote 를 합쳐 중복 없이
+  // (예전 노란 박스 '발행 전 확인 필요 N건'의 항목이 빠지지 않도록 checks 도 함께 넣는다)
+  function checklistOf(it) {
+    var entries = [], index = {};
+    function keyOf(text) {
+      var m;
+      if (/썸네일/.test(text)) return 'thumb';
+      if ((m = text.match(/사진\s*(\d+)/))) return 'photo:' + m[1];
+      if (/버드|임시저장/.test(text)) return 'bird';
+      if (/연락처/.test(text) || /번호\s*입력/.test(text)) return 'contact';
+      if (/장소/.test(text) && /지도/.test(text)) return 'place';
+      return 'text:' + text.replace(/\s+/g, ' ').trim();
+    }
+    function add(raw) {
+      var s = String(raw == null ? '' : raw).trim();
+      if (!s) return;
+      var k = keyOf(s);
+      if (Object.prototype.hasOwnProperty.call(index, k)) {
+        var e = entries[index[k]];
+        if (s.length > e.length) entries[index[k]] = s;   // 더 자세한 문장을 남긴다
+        return;
+      }
+      index[k] = entries.length;
+      entries.push(s);
+    }
+    (it.todo || []).forEach(add);
+    (it.checks || []).forEach(add);
+    if (it.thumbNote) add(it.thumbNote);
+    return entries;
+  }
+
+  function hashtagsOf(body) {
+    var tags = [];
+    String(body || '').split('\n').forEach(function (line) {
+      var t = line.trim();
+      if (!/^#/.test(t)) return;
+      t.split(/\s+/).forEach(function (w) {
+        if (/^#[^\s#]+$/.test(w) && tags.indexOf(w) < 0) tags.push(w);
+      });
+    });
+    return tags;
+  }
+
   function cardHtml(it) {
     var pub = isPublished(it);
     var id = it.id;
@@ -665,18 +762,6 @@ button{font:inherit;color:inherit;cursor:pointer}
       (it.memo ? '<p class="memo">' + esc(it.memo) + '</p>' : '');
 
     if (it.status === 'ready') {
-      var checkHtml = '';
-      var checkCount = (it.checks && it.checks.length) || 0;
-      if (checkCount || it.thumbNote) {
-        var cOpen = !!state.acc['check:' + id];
-        checkHtml = '<div class="check-box' + (cOpen ? ' open' : '') + '">' +
-          accHeadHtml('check', id,
-            '<span class="check-title">' + (checkCount ? '발행 전 확인 필요 ' + checkCount + '건' : '발행 전 확인 사항') + '</span>', '', cOpen) +
-          (checkCount ? '<ul>' + it.checks.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
-          (it.thumbNote ? '<p class="thumb">🖼 ' + esc(it.thumbNote) + '</p>' : '') +
-          '</div>' +
-        '</div>';
-      }
       var open = !!state.open[id];
       var btns =
         '<div class="btn-row">' +
@@ -693,17 +778,25 @@ button{font:inherit;color:inherit;cursor:pointer}
       var delUi = confirming ? delConfirmHtml(id) : '';
       var preview = '';
       if (open) {
-        var todoHtml = (it.todo && it.todo.length)
-          ? '<div class="preview-block"><h3>남은 체크</h3><ol>' + it.todo.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>'
+        var checklist = checklistOf(it);
+        var checklistHtml = checklist.length
+          ? '<div class="preview-block"><h3>남은 체크 <span class="cnt">' + checklist.length + '건</span></h3><ol class="preview-check">' + checklist.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>'
           : '';
         var candHtml = (it.titleCandidates && it.titleCandidates.length)
           ? '<div class="preview-block"><h3>제목 후보</h3><ol class="preview-cands">' + it.titleCandidates.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>'
           : '';
-        preview = '<div class="preview">' + todoHtml + candHtml +
-          '<pre class="preview-body">' + esc(it.body || '') + '</pre></div>';
+        var birdHtml = it.birdInstruction
+          ? '<div class="preview-block"><h3>버드 지시문</h3><pre class="preview-pre">' + esc(it.birdInstruction) + '</pre></div>'
+          : '';
+        var bodyHtml = '<div class="preview-block"><h3>본문</h3><pre class="preview-body">' + esc(it.body || '') + '</pre></div>';
+        var tags = hashtagsOf(it.body);
+        var tagsHtml = tags.length
+          ? '<div class="preview-block"><h3>해시태그 <span class="cnt">' + tags.length + '개</span></h3><div class="preview-tags">' + tags.map(function (t) { return '<span class="preview-tag">' + esc(t) + '</span>'; }).join('') + '</div></div>'
+          : '';
+        preview = '<div class="preview">' + checklistHtml + candHtml + birdHtml + bodyHtml + tagsHtml + '</div>';
       }
       return '<article class="card status-ready' + (pub ? ' is-published' : '') + '" data-card="' + id + '">' +
-        head + checkHtml + imagesHtml(it) + btns + delUi + preview + '</article>';
+        head + imagesHtml(it) + btns + delUi + preview + '</article>';
     }
 
     // 기획/대기 카드
@@ -879,10 +972,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       return;
     }
     if (act === 'publish') {
-      state.published[String(id)] = new Date().toISOString();
-      savePublished();
-      render();
-      toast('발행 완료! 재고에서 빠졌어요');
+      openPublishModal(String(id));
       return;
     }
     if (act === 'unpublish') {
@@ -940,6 +1030,60 @@ button{font:inherit;color:inherit;cursor:pointer}
     toast('숨긴 글을 모두 되살렸어요');
   });
 
+  // ---------- 발행 완료 확인 모달 ----------
+  var publishReturnFocus = null;
+  function openPublishModal(id) {
+    if (!findItem(id)) return;
+    state.confirmPublish = String(id);
+    publishReturnFocus = document.activeElement;
+    confirmModal.hidden = false;
+    document.body.classList.add('modal-open');
+    setTimeout(function () { confirmCancel.focus(); }, 30);
+  }
+  function closePublishModal(restoreFocus) {
+    state.confirmPublish = null;
+    confirmModal.hidden = true;
+    document.body.classList.remove('modal-open');
+    var el = publishReturnFocus;
+    publishReturnFocus = null;
+    if (restoreFocus && el && document.contains(el) && el.focus) {
+      el.focus({ preventScroll: true });
+    }
+  }
+  function confirmPublishNow() {
+    var id = state.confirmPublish;
+    if (!id) return;
+    state.published[String(id)] = new Date().toISOString();
+    savePublished();
+    closePublishModal(false);
+    render();
+    toast('발행 완료 처리됐어요 · [발행 완료] 탭에서 볼 수 있어요');
+  }
+  confirmModal.addEventListener('click', function (ev) {
+    if (ev.target.closest('#confirmOk')) { confirmPublishNow(); return; }
+    if (ev.target.closest('#confirmCancel') || ev.target.closest('.modal-scrim')) {
+      closePublishModal(true);
+    }
+  });
+  confirmModal.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { ev.preventDefault(); closePublishModal(true); return; }
+    if (ev.key === 'Tab') {
+      var order = [confirmCancel, confirmOk];
+      var idx = order.indexOf(document.activeElement);
+      if (ev.shiftKey) {
+        if (idx <= 0) { ev.preventDefault(); confirmOk.focus(); }
+      } else if (idx === order.length - 1 || idx === -1) {
+        ev.preventDefault(); confirmCancel.focus();
+      }
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !confirmModal.hidden) {
+      ev.preventDefault();
+      closePublishModal(true);
+    }
+  });
+
   window.addEventListener('resize', measureHead);
   window.addEventListener('orientationchange', measureHead);
   if (window.ResizeObserver) { new ResizeObserver(measureHead).observe(headEl); }
@@ -947,7 +1091,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   // ---------- 잠금 / 해제 ----------
   function showLock(message) {
     state.data = null; state.open = {}; state.acc = {}; state.filter = 'all'; state.view = 'hub';
-    state.deleted = {}; state.confirmDelete = null;
+    state.deleted = {}; state.confirmDelete = null; state.confirmPublish = null;
+    confirmModal.hidden = true; document.body.classList.remove('modal-open'); publishReturnFocus = null;
     listEl.innerHTML = ''; stockBar.innerHTML = ''; tabsEl.innerHTML = '';
     hubGroupsEl.innerHTML = '';
     delFootEl.hidden = true; delFootEl.innerHTML = '';
