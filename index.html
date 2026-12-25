@@ -225,6 +225,25 @@ button{font:inherit;color:inherit;cursor:pointer}
   background:#f1f5f9; padding:2px 6px; border-radius:6px; color:var(--ink2);
 }
 
+/* ---------- 사진 미리보기·다운로드 ---------- */
+.img-box{margin-top:10px; padding:12px; border-radius:12px; background:#f0f6ff; border:1px solid #cfe0fb}
+.img-head{display:flex; align-items:center; gap:8px; margin-bottom:6px}
+.img-title{font-size:13px; font-weight:800; color:var(--blue-d)}
+.img-count{margin-left:auto; padding:2px 8px; border-radius:999px; background:#dbeafe; color:var(--blue-d); font-size:12px; font-weight:800}
+.img-note{margin:0 0 8px; font-size:12.5px; color:var(--ink2); line-height:1.5}
+.img-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+.img-item{margin:0; padding:6px; display:flex; flex-direction:column; gap:5px; background:#fff; border:1px solid var(--line); border-radius:10px}
+.img-pv{display:block; border-radius:7px; overflow:hidden; background:#f1f5f9; border:1px solid var(--line)}
+.img-pv img{display:block; width:100%; height:auto}
+.img-cap{display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; font-size:11.5px; color:var(--muted); line-height:1.35}
+.img-cap b{font-size:12.5px; font-weight:800; color:var(--ink)}
+.img-dl{display:flex; align-items:center; justify-content:center; min-height:40px; border-radius:8px; background:var(--blue); color:#fff; font-size:13.5px; font-weight:800; text-decoration:none}
+.img-dl:active{transform:scale(.98); background:var(--blue-d)}
+.img-dl-all{display:flex; align-items:center; justify-content:center; gap:6px; min-height:46px; margin-top:8px; border-radius:10px; background:var(--ink); color:#fff; font-size:14px; font-weight:800; text-decoration:none}
+.img-dl-all:active{transform:scale(.985); background:#1e293b}
+.img-hint{margin:8px 0 0; font-size:12px; color:var(--muted); line-height:1.55}
+.img-hint b{color:var(--ink2); font-weight:800}
+
 .preview{margin-top:12px}
 .preview-block{margin:0 0 10px; padding:12px 12px 10px; border-radius:12px; background:#f8fafc; border:1px solid var(--line)}
 .preview-block h3{margin:0 0 6px; font-size:13px; font-weight:800; color:var(--muted); letter-spacing:.02em}
@@ -567,6 +586,31 @@ button{font:inherit;color:inherit;cursor:pointer}
     '</div>';
   }
 
+  function imagesHtml(it) {
+    if (!it.images || !it.images.length) return '';
+    var dir = it.imagesDir || '';
+    var items = it.images.map(function (im) {
+      var src = dir + im.file;
+      var dim = (im.w && im.h) ? (im.w + '×' + im.h) : '';
+      return '<figure class="img-item">' +
+        '<a class="img-pv" href="' + esc(src) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(im.label) + ' 크게 보기">' +
+          '<img loading="lazy" src="' + esc(src) + '" alt="' + esc(it.title + ' ' + im.label) + '">' +
+        '</a>' +
+        '<figcaption class="img-cap"><b>' + esc(im.label) + '</b>' + esc(dim) + (im.note ? ' · ' + esc(im.note) : '') + '</figcaption>' +
+        '<a class="img-dl" href="' + esc(src) + '" download="' + esc(im.file) + '">⬇ 다운받기</a>' +
+      '</figure>';
+    }).join('');
+    var zip = it.imagesZip
+      ? '<a class="img-dl-all" href="' + esc(dir + it.imagesZip) + '" download="' + esc(it.imagesZip) + '">📥 전체 ' + it.images.length + '장 한 번에 받기 (.zip)</a>'
+      : '';
+    return '<div class="img-box">' +
+      '<div class="img-head"><span class="img-title">📸 사진 미리보기 · 다운로드</span><span class="img-count">' + it.images.length + '장</span></div>' +
+      (it.imagesNote ? '<p class="img-note">' + esc(it.imagesNote) + '</p>' : '') +
+      '<div class="img-grid">' + items + '</div>' + zip +
+      '<p class="img-hint">버튼을 누르면 <b>내려받기</b> 폴더에 저장돼요. 폰에서 버튼이 안 되면 사진을 <b>길게 눌러 \'이미지 저장\'</b>을 누르세요. 사진을 누르면 크게 볼 수 있어요.</p>' +
+    '</div>';
+  }
+
   function cardHtml(it) {
     var pub = isPublished(it);
     var id = it.id;
@@ -621,7 +665,7 @@ button{font:inherit;color:inherit;cursor:pointer}
           '<pre class="preview-body">' + esc(it.body || '') + '</pre></div>';
       }
       return '<article class="card status-ready' + (pub ? ' is-published' : '') + '" data-card="' + id + '">' +
-        head + checkHtml + btns + delUi + preview + '</article>';
+        head + checkHtml + imagesHtml(it) + btns + delUi + preview + '</article>';
     }
 
     // 기획/대기 카드
