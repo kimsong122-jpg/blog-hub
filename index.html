@@ -111,6 +111,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn.primary:active{background:var(--blue-d)}
 .btn.done-btn{border-color:var(--green-line); background:var(--green-soft); color:var(--green)}
 .btn.done-btn:active{background:#dcfce7}
+.btn.preview-btn{border-color:#eab308; border-width:1.5px; background:#fff8d6; color:#713f12; font-weight:800}
+.btn.preview-btn:active{background:#fef3c7}
 .btn.undo{border-color:var(--line2); background:#fff; color:var(--muted)}
 .btn.del-btn{flex:0 0 auto; border-color:#fecaca; background:#fff; color:#b91c1c; padding:0 14px}
 .btn.del-btn:active{background:var(--red-soft)}
@@ -176,8 +178,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
   padding:16px 14px 14px; box-shadow:0 4px 16px rgba(15,23,42,.045);
 }
-.card.status-ready{border-color:#bfdbfe; box-shadow:0 6px 20px rgba(37,99,235,.08)}
-.card.is-published{opacity:.78; background:#f8fafc}
+.card.status-ready{border-color:#fcd34d; box-shadow:0 6px 20px rgba(234,179,8,.12)}
+.card.is-published{opacity:.78; background:#f8fafc; border-color:#bbf7d0}
 .card-top{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:10px}
 .num{font-size:20px; font-weight:800; letter-spacing:-.02em; margin-right:2px}
 .badge{
@@ -193,9 +195,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .badge.prio.p1{background:#fee2e2; color:#b91c1c; border-color:#fecaca}
 .badge.prio.p2{background:#ffedd5; color:#c2410c; border-color:#fed7aa}
 .badge.prio.p3{background:#f1f5f9; color:#475569; border-color:#dbe3ec}
-.badge.st.ready{background:var(--green-soft); color:var(--green); border-color:var(--green-line)}
-.badge.st.plan{background:#f1f5f9; color:#475569; border-color:#dbe3ec}
-.badge.st.done{background:var(--ink); color:#fff; border-color:var(--ink)}
+.badge.st{padding:4px 10px; font-size:13px; font-weight:800}
+.badge.st.ready{background:#fef3c7; color:#92400e; border-color:#f59e0b; border-width:1.5px}
+.badge.st.plan{background:#eef2f7; color:#475569; border-color:#cbd5e1}
+.badge.st.done{background:#dcfce7; color:#15803d; border-color:#16a34a; border-width:1.5px}
 
 .kw-row{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px}
 .kw{
@@ -264,7 +267,21 @@ button{font:inherit;color:inherit;cursor:pointer}
 .img-hint{margin:8px 0 0; font-size:12px; color:var(--muted); line-height:1.55}
 .img-hint b{color:var(--ink2); font-weight:800}
 
-.preview{margin-top:12px}
+.preview{margin-top:12px; border-radius:14px; overflow:hidden; background:#fffdf2; border:2px solid #eab308; box-shadow:0 4px 12px rgba(234,179,8,.12)}
+.preview-head{display:flex; align-items:center; gap:8px; padding:10px 12px; background:#fef3c7; border-bottom:1px dashed #eab308}
+.pv-head-title{font-size:13.5px; font-weight:800; color:#713f12; letter-spacing:.01em}
+.pv-state{margin-left:auto; display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:999px; font-size:12.5px; font-weight:800; letter-spacing:.01em; white-space:nowrap; border:1.5px solid transparent}
+.pv-state.ready{background:#fff3c4; color:#92400e; border-color:#f59e0b}
+.pv-state.done{background:#dcfce7; color:#15803d; border-color:#16a34a}
+.pv-body{padding:12px}
+.pv-title-line{display:flex; align-items:flex-start; gap:6px; margin:0}
+.pv-label{flex:0 0 auto; font-size:14px; font-weight:800; color:#713f12; line-height:1.7}
+.pv-title-text{min-width:0; font-size:17px; font-weight:800; line-height:1.45; letter-spacing:-.015em; color:#1f2937; word-break:keep-all; overflow-wrap:anywhere}
+.pv-more{display:flex; align-items:center; justify-content:center; gap:6px; width:100%; min-height:46px; margin-top:10px; padding:0 12px; border-radius:10px; background:#fff8d6; border:1.5px solid #eab308; color:#713f12; font-size:14px; font-weight:800}
+.pv-more:active{background:#fef3c7}
+.pv-cnt{font-size:12.5px; font-weight:800; color:#92400e}
+.pv-detail{margin-top:10px}
+.pv-detail .preview-block{background:#fffdf5; border-color:#fde68a}
 .preview-block{margin:0 0 10px; padding:12px 12px 10px; border-radius:12px; background:#f8fafc; border:1px solid var(--line)}
 .preview-block h3{margin:0 0 6px; font-size:13px; font-weight:800; color:var(--muted); letter-spacing:.02em}
 .preview-block ol{margin:0; padding:0 0 0 20px; font-size:14px; color:var(--ink2); line-height:1.65}
@@ -466,7 +483,7 @@ body.modal-open{overflow:hidden}
     { key: 'done', label: '발행 완료' }
   ];
 
-  var state = { data: null, filter: 'all', published: {}, deleted: {}, open: {}, acc: {}, view: 'hub', confirmDelete: null, confirmPublish: null };
+  var state = { data: null, filter: 'all', published: {}, deleted: {}, open: {}, detail: {}, acc: {}, view: 'hub', confirmDelete: null, confirmPublish: null };
 
   var $ = function (id) { return document.getElementById(id); };
   var lockScreen = $('lockScreen'), app = $('app'), lockForm = $('lockForm'),
@@ -742,33 +759,55 @@ body.modal-open{overflow:hidden}
     return tags;
   }
 
+  // 미리보기 [제목] 줄: 본문 맨 첫 줄의 '[제목] ...' 을 우선 쓰고, 없으면 제목 필드로 대체
+  function previewTitleOf(it) {
+    var lines = String(it.body || '').split('\n');
+    for (var i = 0; i < lines.length && i < 5; i++) {
+      var m = lines[i].trim().match(/^\[제목\]\s*(.+)$/);
+      if (m && m[1].trim()) return m[1].trim();
+    }
+    return it.title || '';
+  }
+
+  function pubDateOf(id) {
+    var iso = state.published[String(id)];
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + '.' + (m < 10 ? '0' : '') + m + '.' + (dd < 10 ? '0' : '') + dd;
+  }
+
   function cardHtml(it) {
     var pub = isPublished(it);
     var id = it.id;
     var confirming = state.confirmDelete === String(id);
+    var statusBadge = pub
+      ? '<span class="badge st done">✓ 발행 완료</span>'
+      : (it.status === 'ready'
+          ? '<span class="badge st ready">완성 · 발행 전</span>'
+          : '<span class="badge st plan">기획/대기</span>');
     var top =
       '<div class="card-top">' +
         '<span class="num">#' + esc(id) + '</span>' +
+        statusBadge +
         seriesBadge(it) +
         '<span class="badge prio p' + esc(it.priority) + '">' + esc(PRIO_LABEL[it.priority] || it.priority + '순위') + '</span>' +
-        (pub
-          ? '<span class="badge st done">발행 완료</span>'
-          : (it.status === 'ready'
-              ? '<span class="badge st ready">완성 · 발행 대기</span>'
-              : '<span class="badge st plan">기획 · 대기</span>')) +
       '</div>';
 
     var head = top + kwChips(it) + '<h2 class="title">' + esc(it.title) + '</h2>' +
       (it.memo ? '<p class="memo">' + esc(it.memo) + '</p>' : '');
 
     if (it.status === 'ready') {
-      var open = !!state.open[id];
+      // 미리보기는 기본 펼침 (state.open[id] === false 일 때만 접힘). 안쪽 본문·체크는 기본 접힘(state.detail).
+      var open = state.open[id] !== false;
+      var detailOpen = !!state.detail[String(id)];
       var btns =
         '<div class="btn-row">' +
           '<button class="btn primary wide" type="button" data-act="copy-all" data-id="' + id + '">버드 지시문 + 본문 복사</button>' +
           '<button class="btn" type="button" data-act="copy-body" data-id="' + id + '">본문만 복사</button>' +
           '<button class="btn" type="button" data-act="copy-bird" data-id="' + id + '">버드 지시문만 복사</button>' +
-          '<button class="btn" type="button" data-act="toggle" data-id="' + id + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+          '<button class="btn preview-btn" type="button" data-act="toggle" data-id="' + id + '" aria-expanded="' + (open ? 'true' : 'false') + '"' + (open ? ' aria-controls="preview-' + esc(id) + '"' : '') + '>' +
             (open ? '미리보기 접기' : '미리보기 펼치기') + '</button>' +
           (pub
             ? '<button class="btn undo" type="button" data-act="unpublish" data-id="' + id + '">↩ 발행 완료 취소</button>'
@@ -793,7 +832,22 @@ body.modal-open{overflow:hidden}
         var tagsHtml = tags.length
           ? '<div class="preview-block"><h3>해시태그 <span class="cnt">' + tags.length + '개</span></h3><div class="preview-tags">' + tags.map(function (t) { return '<span class="preview-tag">' + esc(t) + '</span>'; }).join('') + '</div></div>'
           : '';
-        preview = '<div class="preview">' + checklistHtml + candHtml + birdHtml + bodyHtml + tagsHtml + '</div>';
+        var pvDate = pub ? pubDateOf(id) : '';
+        var pvState = pub
+          ? '<span class="pv-state done">✓ 발행 완료' + (pvDate ? ' · ' + esc(pvDate) : '') + '</span>'
+          : '<span class="pv-state ready">발행 전</span>';
+        preview =
+          '<div class="preview" id="preview-' + esc(id) + '">' +
+            '<div class="preview-head"><span class="pv-head-title">📋 미리보기</span>' + pvState + '</div>' +
+            '<div class="pv-body">' +
+              '<p class="pv-title-line"><span class="pv-label">[제목]</span><span class="pv-title-text">' + esc(previewTitleOf(it)) + '</span></p>' +
+              '<button class="pv-more" type="button" data-act="pv-detail" data-id="' + esc(id) + '" aria-expanded="' + (detailOpen ? 'true' : 'false') + '" aria-controls="pv-detail-' + esc(id) + '">' +
+                '<span>' + (detailOpen ? '본문·체크 접기 ▴' : '본문·체크 펼치기 ▾') + '</span>' +
+                (checklist.length ? '<span class="pv-cnt">남은 체크 ' + checklist.length + '건</span>' : '') +
+              '</button>' +
+              '<div class="pv-detail" id="pv-detail-' + esc(id) + '"' + (detailOpen ? '' : ' hidden') + '>' + checklistHtml + candHtml + birdHtml + bodyHtml + tagsHtml + '</div>' +
+            '</div>' +
+          '</div>';
       }
       return '<article class="card status-ready' + (pub ? ' is-published' : '') + '" data-card="' + id + '">' +
         head + imagesHtml(it) + btns + delUi + preview + '</article>';
@@ -938,6 +992,7 @@ body.modal-open{overflow:hidden}
       saveDeleted();
       state.confirmDelete = null;
       delete state.open[id];
+      delete state.detail[String(id)];
       render();
       toast('삭제됨 · 하단 [전체 복원]으로 되살릴 수 있어요');
       return;
@@ -967,8 +1022,23 @@ body.modal-open{overflow:hidden}
       return;
     }
     if (act === 'toggle') {
-      state.open[id] = !state.open[id];
+      var wasOpen = state.open[id] !== false;
+      if (wasOpen) {
+        state.open[id] = false;
+        delete state.detail[String(id)];
+      } else {
+        state.open[id] = true;
+      }
       renderList();
+      var againToggle = listEl.querySelector('[data-act="toggle"][data-id="' + id + '"]');
+      if (againToggle && againToggle.focus) againToggle.focus({ preventScroll: true });
+      return;
+    }
+    if (act === 'pv-detail') {
+      state.detail[String(id)] = !state.detail[String(id)];
+      renderList();
+      var againMore = listEl.querySelector('[data-act="pv-detail"][data-id="' + id + '"]');
+      if (againMore && againMore.focus) againMore.focus({ preventScroll: true });
       return;
     }
     if (act === 'publish') {
@@ -1090,7 +1160,7 @@ body.modal-open{overflow:hidden}
 
   // ---------- 잠금 / 해제 ----------
   function showLock(message) {
-    state.data = null; state.open = {}; state.acc = {}; state.filter = 'all'; state.view = 'hub';
+    state.data = null; state.open = {}; state.detail = {}; state.acc = {}; state.filter = 'all'; state.view = 'hub';
     state.deleted = {}; state.confirmDelete = null; state.confirmPublish = null;
     confirmModal.hidden = true; document.body.classList.remove('modal-open'); publishReturnFocus = null;
     listEl.innerHTML = ''; stockBar.innerHTML = ''; tabsEl.innerHTML = '';
